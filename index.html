@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wakebook Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#06100f;--bg2:#0a1a18;--panel:#0e211f;--line:#1d3d39;--ink:#eafffb;--muted:#7fa49d;
+    --aqua:#16e3c2;--aqua-dim:#0c8f7c;--amber:#ffb23e;--rail:#6b827d;--blue:#7eb0ff;--violet:#c3a5ff;
+    --shadow:0 18px 50px -20px rgba(0,0,0,.8);
+  }
+  *{box-sizing:border-box}html,body{margin:0}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%,rgba(22,227,194,.10),transparent 60%),
+      radial-gradient(900px 500px at -10% 10%,rgba(255,178,62,.06),transparent 55%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    color:var(--ink);font-family:"Manrope",system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .wrap{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:26px 18px 80px}
+  .toprow{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .kicker{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--aqua);font-weight:700}
+  h1{font-family:"Anton",sans-serif;font-weight:400;font-size:clamp(34px,8.5vw,66px);line-height:.92;margin:6px 0 6px;letter-spacing:.01em}
+  h1 span{color:var(--aqua)}
+  .sub{color:var(--muted);max-width:64ch;font-size:14px;line-height:1.5}
+  .sub a{color:var(--aqua);text-decoration:none;border-bottom:1px solid var(--aqua-dim)}
+  .lang{display:flex;gap:4px;flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+  .lang button{background:transparent;border:0;color:var(--muted);font-family:"Manrope";font-weight:800;font-size:12px;padding:7px 12px;border-radius:999px;cursor:pointer}
+  .lang button.on{background:var(--aqua);color:#04201b}
+
+  .dash{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(180deg,var(--panel),rgba(14,33,31,.4));
+    border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:22px 0;box-shadow:var(--shadow)}
+  .ring{--p:0;width:78px;height:78px;border-radius:50%;flex:0 0 auto;background:conic-gradient(var(--aqua) calc(var(--p)*1%),#143531 0);display:grid;place-items:center;position:relative}
+  .ring::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--panel)}
+  .ring b{position:relative;font-family:"Anton";font-size:21px;color:var(--aqua)}
+  .dstats{display:flex;gap:24px;flex-wrap:wrap}
+  .stat .n{font-family:"Anton";font-size:28px;line-height:1}.stat .n.amber{color:var(--amber)}
+  .stat .l{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+  .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ghostbtn,.reset{background:transparent;border:1px solid var(--line);color:var(--muted);font-family:"Manrope";font-weight:600;font-size:12px;padding:9px 14px;border-radius:10px;cursor:pointer}
+  .ghostbtn:hover{border-color:var(--aqua-dim);color:var(--aqua)}
+  .reset:hover{border-color:#7a2b2b;color:#ff8b8b}
+
+  .next{background:linear-gradient(135deg,rgba(22,227,194,.14),rgba(22,227,194,.02));border:1px solid var(--aqua-dim);border-radius:14px;padding:14px 16px;margin-bottom:20px;display:none}
+  .next .lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--aqua);font-weight:700}
+  .next .nm{font-family:"Anton";font-size:22px;margin-top:3px}.next .why{color:var(--muted);font-size:13px;margin-top:2px}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;align-items:center}
+  .filters button,.parktoggle{background:var(--panel);border:1px solid var(--line);color:var(--muted);font-family:"Manrope";font-weight:600;font-size:13px;padding:9px 15px;border-radius:999px;cursor:pointer;transition:.15s}
+  .filters button.active{background:var(--aqua);color:#04201b;border-color:var(--aqua)}
+  .parktoggle{margin-left:auto}.parktoggle.on{color:var(--aqua);border-color:var(--aqua-dim)}
+
+  .level{margin-bottom:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:rgba(10,26,24,.5)}
+  .lvhead{display:flex;align-items:center;gap:14px;padding:15px 18px;cursor:pointer;user-select:none}
+  .lvno{font-family:"Anton";font-size:13px;color:#04201b;background:var(--aqua);border-radius:8px;padding:5px 9px;letter-spacing:.05em;white-space:nowrap}
+  .lvtitle{font-family:"Anton";font-size:19px;letter-spacing:.02em}
+  .lvtag{color:var(--muted);font-size:12px;line-height:1.35}
+  .lvbar{margin-left:auto;display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .mini{width:84px;height:6px;border-radius:99px;background:#143531;overflow:hidden}.mini i{display:block;height:100%;background:var(--aqua);width:0}
+  .chev{color:var(--muted);transition:.2s;font-size:13px}.level.open .chev{transform:rotate(90deg)}
+  .tricks{display:none;padding:4px 14px 14px}.level.open .tricks{display:block}
+
+  .trick{border-top:1px solid var(--line);padding:13px 4px}
+  .trow{display:flex;align-items:center;gap:12px}
+  .tname{font-weight:700;font-size:15px;cursor:pointer;flex:1 1 auto;line-height:1.3}
+  .tname .area{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;padding:2px 7px;border-radius:6px;margin-right:8px;vertical-align:middle;white-space:nowrap}
+  .area.surface{background:rgba(22,227,194,.16);color:var(--aqua)}
+  .area.kicker{background:rgba(255,178,62,.16);color:var(--amber)}
+  .area.box{background:rgba(126,176,255,.16);color:var(--blue)}
+  .area.start{background:rgba(220,220,255,.12);color:#cdd}
+  .area.air{background:rgba(195,165,255,.16);color:var(--violet)}
+  .area.rail{background:rgba(120,140,138,.2);color:var(--rail)}
+  .area.line{background:rgba(255,178,62,.12);color:var(--amber)}
+  .stances{display:flex;gap:6px;flex:0 0 auto}
+  .chk{font-family:"Manrope";font-weight:800;font-size:11px;width:42px;height:34px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;transition:.12s}
+  .chk:hover{border-color:var(--aqua-dim)}.chk.on{background:var(--aqua);color:#04201b;border-color:var(--aqua)}
+  .trick.done .tname{color:var(--aqua)}.trick.done{opacity:.78}
+  .notpark .tname{color:var(--rail)}
+  .detail{display:none;margin-top:12px;padding:14px;border-radius:12px;background:rgba(6,16,15,.6);border:1px solid var(--line)}
+  .trick.expanded .detail{display:block}
+  .focus{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+  .focus .dot{flex:0 0 auto;margin-top:3px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(255,178,62,.15)}
+  .focus b{color:var(--amber);font-size:11px;letter-spacing:.16em;text-transform:uppercase;display:block;margin-bottom:2px}
+  .focus p{margin:0;font-size:14px;line-height:1.5}
+  .tips{margin:0 0 12px;padding-left:18px}.tips li{font-size:13.5px;line-height:1.55;color:#cfeae4;margin-bottom:5px}
+  .vid{display:inline-flex;align-items:center;gap:7px;text-decoration:none;background:var(--aqua);color:#04201b;font-weight:800;font-size:13px;padding:8px 14px;border-radius:10px}
+  .vid:hover{background:#3df0d3}
+  .note{font-size:12.5px;color:var(--rail);margin-top:10px;font-style:italic}
+  .notewrap{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  .notewrap label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px}
+  .notewrap textarea{width:100%;min-height:74px;resize:vertical;background:rgba(6,16,15,.8);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-family:"Manrope";font-size:13.5px;line-height:1.5;padding:10px 12px;outline:none}
+  .notewrap textarea:focus{border-color:var(--aqua-dim)}
+  .noterow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .aibtn{display:inline-flex;align-items:center;gap:7px;background:transparent;border:1px solid var(--aqua-dim);color:var(--aqua);font-family:"Manrope";font-weight:800;font-size:12.5px;padding:8px 14px;border-radius:10px;cursor:pointer}
+  .aibtn:hover{background:rgba(22,227,194,.1)}
+  .aibtn:disabled{opacity:.4;cursor:default}
+  .notehint{font-size:11.5px;color:var(--muted)}
+  .notedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-left:7px;vertical-align:middle;box-shadow:0 0 0 3px rgba(255,178,62,.15)}
+  footer{margin-top:32px;color:var(--muted);font-size:12.5px;line-height:1.6;text-align:center}
+  footer a{color:var(--aqua);text-decoration:none}
+  .save-flash{position:fixed;right:16px;bottom:16px;background:var(--aqua);color:#04201b;font-weight:800;font-size:12px;padding:9px 14px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.25s;z-index:5}
+  .save-flash.show{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toprow">
+    <div>
+      <div class="kicker" data-i="kicker"></div>
+      <h1>WAKE<span>BOOK</span> TRACKER</h1>
+    </div>
+    <div class="lang">
+      <button data-lang="uk" class="on">UA</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </div>
+  <p class="sub" data-i="sub"></p>
+
+  <section class="dash">
+    <div class="ring" id="ring"><b id="ringPct">0%</b></div>
+    <div class="dstats">
+      <div class="stat"><div class="n" id="sMaster">0</div><div class="l" data-i="closed"></div></div>
+      <div class="stat"><div class="n amber" id="sProg">0</div><div class="l" data-i="progress"></div></div>
+      <div class="stat"><div class="n" id="sTotal">0</div><div class="l" data-i="total"></div></div>
+    </div>
+    <div class="actions">
+      <button class="ghostbtn" id="exportBtn" data-i="export"></button>
+      <button class="ghostbtn" id="importBtn" data-i="import"></button>
+      <button class="reset" id="reset" data-i="reset"></button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <div class="next" id="nextBox">
+    <div class="lab" data-i="nextfocus"></div>
+    <div class="nm" id="nextName"></div>
+    <div class="why" id="nextWhy"></div>
+  </div>
+
+  <div class="filters">
+    <button data-f="all" class="active" data-i="f_all"></button>
+    <button data-f="todo" data-i="f_todo"></button>
+    <button data-f="done" data-i="f_done"></button>
+    <button class="parktoggle" id="parkBtn" data-i="f_park"></button>
+  </div>
+
+  <div id="levels"></div>
+  <footer><span data-i="foot1"></span><br><span data-i="foot2"></span></footer>
+</div>
+<div class="save-flash" id="flash" data-i="saved"></div>
+
+<script>
+// ================= i18n =================
+const I18N = {
+  uk:{kicker:"Кейбл-вейкбординг · Прогресія",
+    sub:'Повний список трюків Wakebook за рівнями. Відмічай <b>REG</b> і <b>SW</b> окремо — трюк закритий, коли стоять обидві стійки. Джерело: <a href="https://www.wakeboard-progress.com/en/" target="_blank" rel="noopener">wakeboard-progress.com</a>. Прогрес зберігається автоматично.',
+    closed:"Закрито (R+S)",progress:"В роботі",total:"Усього трюків",reset:"Скинути прогрес",
+    nextfocus:"Наступний фокус",f_all:"Усі",f_todo:"Залишилось",f_done:"Закрито",f_park:"🌊 Тільки мій парк",
+    focus:"Головний акцент",video:"▶ Дивитись туторіали",saved:"збережено",
+    railnote:"Потрібен рейл/слайдер — немає у твоєму парку. Лишено для повної картини.",
+    advnote:"Просунутий трюк — техніка й відео у Wakebook.",
+    foot1:"Підказки — загальні коучингові орієнтири; точна техніка й відео про-райдерів у Wakebook.",
+    foot2:"Кнопка відео веде на добірку YouTube-туторіалів за назвою трюку.",
+    resetConfirm:"Скинути весь прогрес? Цю дію не відмінити.",
+    export:"Експорт",import:"Імпорт",
+    importConfirm:"Замінити поточний прогрес даними з файлу?",
+    importErr:"Не вдалося прочитати файл. Потрібен JSON, експортований із цього трекера.",
+    closedOn:"Закрито:",
+    notesLabel:"Мої нотатки",
+    notesPh:"Що саме виходить чи не виходить: фаза трюка, стійка, що відчуваєш, як падаєш, що вже пробував...",
+    copyPrompt:"Copy AI prompt",copied:"Промпт скопійовано — встав у чат Claude",
+    copyEmpty:"Спершу напиши нотатку — промпт будується на ній.",
+    pStatusYes:"стоїть",pStatusNo:"ще ні",
+    whyR:"Regular стоїть — лишилось закрити switch.",whyS:"Switch стоїть — лишилось закрити regular."},
+  en:{kicker:"Cable Wakeboarding · Progression",
+    sub:'The full Wakebook trick list by level. Track <b>REG</b> and <b>SW</b> separately — a trick is closed once both stances stand. Source: <a href="https://www.wakeboard-progress.com/en/" target="_blank" rel="noopener">wakeboard-progress.com</a>. Progress saves automatically.',
+    closed:"Closed (R+S)",progress:"In progress",total:"Total tricks",reset:"Reset progress",
+    nextfocus:"Next focus",f_all:"All",f_todo:"To learn",f_done:"Closed",f_park:"🌊 My park only",
+    focus:"Key focus",video:"▶ Watch tutorials",saved:"saved",
+    railnote:"Needs a rail/slider — not in your park. Kept for the full picture.",
+    advnote:"Advanced trick — technique & video in the Wakebook.",
+    foot1:"Tips are general coaching cues; exact technique & pro-rider videos live in the Wakebook.",
+    foot2:"The video button opens a YouTube tutorial search for that trick.",
+    resetConfirm:"Reset all progress? This cannot be undone.",
+    export:"Export",import:"Import",
+    importConfirm:"Replace current progress with the file data?",
+    importErr:"Could not read the file. It must be a JSON exported from this tracker.",
+    closedOn:"Closed:",
+    notesLabel:"My notes",
+    notesPh:"What works or fails exactly: trick phase, stance, what you feel, how you fall, what you've tried...",
+    copyPrompt:"Copy AI prompt",copied:"Prompt copied — paste it into a Claude chat",
+    copyEmpty:"Write a note first — the prompt is built from it.",
+    pStatusYes:"landed",pStatusNo:"not yet",
+    whyR:"Regular stands — switch still to close.",whyS:"Switch stands — regular still to close."}
+};
+
+// ================= DATA =================
+const F=(uk,en)=>({uk,en});
+const T=(uk,en)=>({uk,en});
+
+const LEVELS=[
+ {n:1,title:F("Ласкаво просимо на кейбл","Welcome to the Cable"),tag:F("Перші старти та повні кола","First Starts & Full Rounds"),tricks:[
+   {name:"Dock Start (Sitting)",area:"start",park:true,f:F("Дай лебідці витягнути тебе — не вставай ривком.","Let the cable pull you up — don't yank yourself up."),t:T(["Дошка поперек руху, вага на п’ятах.","Руки прямі, ручка біля стегон.","Підіймайся плавно, коли дошка глісує."],["Board across the pull, weight on heels.","Arms straight, handle at the hips.","Rise smoothly once the board planes."])},
+   {name:"First Corner",area:"surface",park:true,f:F("Дивись туди, куди їдеш — корпус веде за поглядом.","Look where you're going — body follows the eyes."),t:T(["Зігни коліна перед поворотом.","Вага на задню ногу, кант працює сам."],["Bend knees before the corner.","Weight back foot, let the edge work."])},
+   {name:"Full Round",area:"surface",park:true,f:F("Стабільна стійка всю петлю, ручка низько.","Stable stance the whole lap, handle low."),t:T(["Тримай лінію натягнутою рівномірно.","Розслаб плечі, погляд на горизонт."],["Keep even line tension.","Relax shoulders, eyes on the horizon."])},
+ ]},
+ {n:2,title:F("Граємось на воді","Playing on the Water"),tag:F("Side slides та surface 180s","Side Slides & Surface 180s"),tricks:[
+   {name:"Dock Start (Standing)",area:"start",park:true,f:F("Невеликий присід, поглинаєш ривок ногами.","Small squat, absorb the jerk with your legs."),t:T(["Стартуй з рівною спиною, вага по центру.","Дай канту зачепитись, тоді встаєш."],["Start with a straight back, centred weight.","Let the edge catch, then stand."])},
+   {name:"Riding Fakie",area:"surface",park:true,f:F("Та сама стійка дзеркально — веди іншим плечем.","Mirror your stance — lead with the other shoulder."),t:T(["Починай на прямій, без поворотів.","Переклади вагу на «нову» задню ногу."],["Start on a straight, no corners.","Shift weight onto the new back foot."])},
+   {name:"Side Slides",area:"surface",park:true,f:F("Постав дошку на 90° і ковзай рівно, не ловлячи кант.","Set the board 90° and slide flat without catching an edge."),t:T(["Трохи назад по вазі, щоб ніс не зарився.","Ручка по центру, плечі паралельно дошці."],["Slightly back so the nose doesn't dig.","Handle centred, shoulders parallel to board."])},
+   {name:"Surface FS180s",area:"surface",park:true,f:F("Веди оберт плечима й поглядом, ручку тримай близько.","Drive the spin with shoulders and eyes, keep the handle close."),t:T(["Розвертайся frontside через носки.","Закінчуй у чистий switch і їдь далі."],["Rotate frontside over the toes.","Finish in clean switch and ride on."])},
+ ]},
+ {n:3,title:F("Ласкаво просимо до обстаклів","Welcome to the Obstacles"),tag:F("Switch-їзда та кант — перші фігури","Switch Riding & Edging - Hitting First Obstacles"),tricks:[
+   {name:"SW Dock Start (Sitting)",area:"start",park:true,f:F("Старт у switch — спокій у плечах вирішує все.","Switch start — calm shoulders are everything."),t:T(["Не поспішай вставати, дай швидкості набратись."],["Don't rush standing, let speed build."])},
+   {name:"SW Dock Start (Standing)",area:"start",park:true},
+   {name:"SW First Corner",area:"surface",park:true,f:F("Перший поворот у switch — короткі корекції канта.","First switch corner — short edge corrections."),t:T(["Дивись через переднє плече вздовж руху."],["Look along the pull over your lead shoulder."])},
+   {name:"SW Full Round",area:"surface",park:true},
+   {name:"Toeside Riding",area:"surface",park:true,f:F("Стегна вперед до лінії, не «складайся» в попі.","Hips forward into the line, don't fold at the waist."),t:T(["Дивись через переднє плече вздовж руху.","Ручку тримай низько біля переднього стегна."],["Look forward over your lead shoulder.","Keep the handle low at the front hip."])},
+   {name:"Advanced Edging & Short Turns",area:"surface",park:true,f:F("Чисті переходи з канта на кант без зриву.","Clean edge-to-edge transitions without slipping."),t:T(["Перекладай вагу плавно, з коліна в коліно.","Менше рук — більше ніг."],["Roll weight smoothly knee to knee.","Less arms, more legs."])},
+   {name:"Straight Airs (S-Kicker)",area:"kicker",park:true,f:F("Рівний виліт, очі на приземлення — без обертів.","Even pop, eyes on the landing — no spin."),t:T(["Заходь з рівним кантом, без різкого ребра.","Коліна м’які на приземленні, гасять удар."],["Approach on a flat edge, no hard cut.","Soft knees absorb the landing."])},
+   {name:"50-50s (Box)",area:"box",park:true,f:F("Заходь рівно й дивись у кінець боксу, не під ноги.","Approach straight, look to the end of the box, not your feet."),t:T(["Підходь по прямій з малою швидкістю.","Вага по центру, коліна м’які, рівно до з’їзду.","Не дивись на дошку — дивись на вихід."],["Approach straight, low speed.","Centred weight, soft knees, ride to the exit.","Don't watch the board — watch the exit."])},
+ ]},
+ {n:4,title:F("Перші трюки","First Tricks"),tag:F("Jumpstart · Powerslide & Ollies · контроль кікера й боксу","Jumpstart - Powerslide & Ollies - Kicker & Box Control"),tricks:[
+   {name:"Jump Starts",area:"start",park:true,f:F("Старт через невеликий поп, а не з води.","Start with a small pop instead of off the water."),t:T(["Тайминг під натяг лінії — вистрибуй у момент ривка."],["Time it to the line tension — pop on the pull."])},
+   {name:"Ollies",area:"surface",park:true,f:F("Завантаж хвіст і відштовхнись — фундамент майже всього.","Load the tail and pop — the foundation of almost everything."),t:T(["Притисни задню ногу, потім вистрибуй угору.","Підтягни коліна, приземляйся на обидві ноги."],["Press the back foot, then spring up.","Tuck knees, land on both feet."])},
+   {name:"Power Slides",area:"surface",park:true,f:F("Різкий зрив у слайд і контрольована зупинка бризок.","Sharp slide-out with a controlled spray stop."),t:T(["Сильніше завантаж кант перед зривом."],["Load the edge harder before the slide."])},
+   {name:"Surface BS180s",area:"surface",park:true,f:F("Backside-оберт наосліп — спот приземлення через плече.","Blind backside spin — spot the landing over your shoulder."),t:T(["Веди оберт п’ятами, погляд знаходить вихід.","Ручка низько біля стегна весь оберт."],["Lead with heels, eyes find the exit.","Handle low at the hip through the spin."])},
+   {name:"FS180s (S-Kicker)",area:"kicker",park:true,f:F("Почни оберт уже на кікері, не у вільному польоті.","Start the spin on the kicker, not mid-air."),t:T(["Приземляйся в switch на обидві ноги."],["Land switch on both feet."])},
+   {name:"Straight Airs (L-Kicker)",area:"kicker",park:true,f:F("Більша швидкість і виліт — контроль той самий.","More speed and air — same control."),t:T(["Не перекантовуй на заході, бо «викине» боком.","Спот приземлення з вершини дуги."],["Don't over-edge the approach or it throws you sideways.","Spot the landing from the apex."])},
+   {name:"Forward Slides (Box)",area:"box",park:true,f:F("Заведи дошку на ~90° на самому боксі, не до нього.","Bring the board to ~90° on the box, not before it."),t:T(["Великий бокс прощає — почни тут.","Очі в кінець боксу, плечі спокійні."],["A big box is forgiving — start here.","Eyes to the box end, calm shoulders."])},
+   {name:"FS180s (Box)",area:"box",park:true,f:F("Заїзд або з’їзд через оберт — стабілізуйся одразу.","Spin on or off the box — stabilise immediately."),t:T(["Невеликий ollie + оберт біля боксу.","М’яке приземлення на обидві ноги."],["Small ollie + spin near the box.","Soft landing on both feet."])},
+ ]},
+ {n:5,title:F("Стаєш просунутим","Becoming Advanced"),tag:F("Nollie start · грэби й 180 на L-кікері · спіни на боксі, перші рейли","Nollie Start - Grabs & 180s on L-Kicker - Box Spins, First Rails"),tricks:[
+   {name:"Nollie Starts",area:"start",park:true,f:F("Старт із завантаженням носа замість хвоста.","Start by loading the nose instead of the tail."),t:T(["Звикни до ноллі на воді перед стартом."],["Get used to nollies on water first."])},
+   {name:"Ollie FS180s",area:"surface",park:true,f:F("180 з попом, а не зривом — вище й чистіше.","A 180 with pop, not a slide — higher and cleaner."),t:T(["Завантаж хвіст, попни, тоді розвертайся."],["Load tail, pop, then rotate."])},
+   {name:"FS180s (L-Kicker)",area:"kicker",park:true,f:F("Більше зависання — встигаєш докрутити спокійно.","More hang time — calmly complete the rotation."),t:T(["Не докручуй плечима різко, веди рівномірно."],["Don't snap the shoulders, rotate evenly."])},
+   {name:"Backward Slides (Box)",area:"box",park:true,f:F("Слайд спиною вперед — наосліп, по відчуттю боксу.","Slide backwards — blind, by feel of the box."),t:T(["Контролюй кут плечима, не панікуй на сході."],["Control angle with shoulders, stay calm on exit."])},
+   {name:"FS180 Rewinds (Box)",area:"box",park:true,f:F("Заїхав в оберт — викрутив назад на з’їзді.","Spin on, then wind back out on exit."),t:T(["Спершу стабільні FS180 in/out, тоді rewind."],["Solid FS180 in/out first, then rewind."])},
+   {name:"FS180 outs (Box)",area:"box",park:true,f:F("Зйзд із боксу через оберт — спот воду за боксом.","Spin off the box — spot the water beyond it."),t:T(["Не починай оберт зарано, дочекайся краю."],["Don't start the spin too early, wait for the edge."])},
+   {name:"Short Turns Heel2Heel",area:"surface",park:true,f:F("Швидкі чисті повороти з п’яток на п’ятки.","Quick clean heel-to-heel turns."),t:T(["Працюй кантом і колінами, корпус спокійний."],["Work the edge and knees, keep the torso quiet."])},
+   {name:"Surface Wheelies",area:"surface",park:true,f:F("Підніми ніс і втримай баланс на хвості.","Lift the nose and balance on the tail."),t:T(["Малий газ канта, корпус трохи назад."],["Light edge pressure, torso slightly back."])},
+   {name:"Easy Grabs",area:"kicker",park:true,f:F("Стиль СТАВИМО до обертів — спочатку захват, потім спіни.","Style comes BEFORE spins — grab first, rotate later."),t:T(["Підтягни коліна до рук, а не руку до дошки.","Indy: задня рука між ніг; Melon: передня по бекйсайду.","Коротко хапни й відпусти перед приземленням."],["Bring knees to hand, not hand to board.","Indy: back hand between feet; Melon: front hand heelside.","Grab briefly, release before landing."])},
+   {name:"Forward Slides (Rail)",area:"rail",park:false},
+   {name:"BS180s (Box)",area:"box",park:true,f:F("Backside-оберт на боксі — наосліп через плече.","Backside spin on the box — blind over the shoulder."),t:T(["Тримай вагу по центру боксу весь оберт."],["Keep weight centred on the box throughout."])},
+   {name:"360s (Box)",area:"box",park:true,f:F("Повний оберт на боксі — два чисті 180 поспіль.","Full spin on the box — two clean 180s in a row."),t:T(["Веди оберт поступово, не зривай різко."],["Rotate progressively, don't snap it."])},
+   {name:"FS540s (Box)",area:"box",park:true},
+ ]},
+ {n:6,title:F("Накручуй стиль","Crank Up your Style"),tag:F("Surface-спіни й blind · кікер-шифті й грэби · преси, ollie-ons, контроль рейлів","Surface Spins & Blind - Kicker Shifties & Grabs - Presses, Ollies On, Rail Control"),tricks:[
+   {name:"Surface 360s",area:"surface",park:true,f:F("Два чисті 180 поспіль — перехоплення ручки за спиною.","Two clean 180s — pass the handle behind your back."),t:T(["Роби, коли 180 в обидві сторони — легко.","Тренуй перехват ручки на місці спершу."],["Do it once 180s both ways are easy.","Practise the handle pass standing first."])},
+   {name:"Surface Butters",area:"surface",park:true},
+   {name:"Riding Blind",area:"surface",park:true,f:F("Їзда наосліп — ручка за спиною, погляд через плече.","Riding blind — handle behind back, look over shoulder."),t:T(["Спершу короткі відрізки, тоді довше."],["Short stretches first, then longer."])},
+   {name:"Advanced Grabs",area:"kicker",park:true,f:F("Довші, чистіші захвати з підтягнутими колінами.","Longer, cleaner grabs with tucked knees."),t:T(["Тягни захват, а не лови його квапливо."],["Hold the grab, don't snatch it."])},
+   {name:"Frontside Shifties",area:"kicker",park:true,f:F("Підкрути й розкрути дошку в повітрі, приземлись рівно.","Twist and untwist the board in the air, land straight."),t:T(["Скрути нижню частину, верх лишай рівним."],["Twist the lower body, keep the upper still."])},
+   {name:"50-50s (Rail)",area:"rail",park:false},
+   {name:"Backward Slides (Rail)",area:"rail",park:false},
+   {name:"FS180 Rewinds (Rail)",area:"rail",park:false},
+   {name:"FS270s out (no handlepass)",area:"rail",park:false},
+   {name:"BS180s (Rail)",area:"rail",park:false},
+   {name:"360s (Rail)",area:"rail",park:false},
+   {name:"FS540s (Rail)",area:"rail",park:false},
+   {name:"Loaded Ollies",area:"surface",park:true,f:F("Ollie з використанням натягу лінії — більший поп.","Ollie using line tension — bigger pop."),t:T(["Завантаж кант, потім попни в момент натягу."],["Load the edge, pop on the tension."])},
+   {name:"50-50 Ollie Ons",area:"box",park:true,f:F("Заскакуй на бокс через ollie, а не накатом.","Ollie onto the box instead of rolling on."),t:T(["Підрослий ollie — ключ; цілься в початок боксу."],["A taller ollie is key; aim for the box start."])},
+   {name:"FS90 Ollie Ons",area:"box",park:true},
+   {name:"Frontside Shifties Out",area:"box",park:true},
+   {name:"Rail Presses",area:"rail",park:false},
+ ]},
+ {n:7,title:F("Ласкаво просимо в шоу-біз","Welcome to the Show Biz"),tag:F("Перші air-трюки · кікер-інверти й спіни · switch-сетапи, трансфери, handlepass/blinds out","First Air Tricks - Kicker Inverts & Spins - Switch Setups, Transfers, Handlepass/Blinds Out"),tricks:[
+   {name:"Fly By",area:"surface",park:true},
+   {name:"Grabbed Ollies",area:"surface",park:true},
+   {name:"Ollie Shifties",area:"surface",park:true},
+   {name:"Ollies over (S)",area:"surface",park:true},
+   {name:"Ollie BS180s",area:"surface",park:true},
+   {name:"Ollie 360s",area:"surface",park:true},
+   {name:"BS180s +blind (Kicker)",area:"kicker",park:true},
+   {name:"BS360s (Kicker)",area:"kicker",park:true},
+   {name:"FS360s +blind (Kicker)",area:"kicker",park:true},
+   {name:"FS540s (Kicker)",area:"kicker",park:true},
+   {name:"Backrolling Kicker Inverts (+FS180)",area:"air",park:true,f:F("Перший інверт із кікера — обертання через вісь.","First kicker invert — rotation through the axis."),t:T(["Висока травмонебезпека; прогресуй обережно, бажано з тренером."],["High injury risk; progress carefully, ideally with a coach."])},
+   {name:"Frontrolling Kicker Inverts (+FS180)",area:"air",park:true},
+   {name:"Frontrolling Kicker Inverts (+FS180 RW180)",area:"air",park:true},
+   {name:"Kicker Front Flips",area:"air",park:true},
+   {name:"Air Back Roll (+Roll to Revert)",area:"air",park:true,f:F("Перший air-інверт з натягу лінії — оберт через плече тримає спину над водою.","First line-tension air invert — rotating over the shoulder keeps your back above the water."),t:T(["Потрібен сильний натяг лінії і чистий release — без нього лінія «помститься».","Рекомендований перший air-трюк перед Raley.","Висока травмонебезпека; вчити поступово, бажано з тренером."],["Needs strong line tension and a clean release — otherwise the line takes revenge.","The recommended first air trick before the Raley.","High injury risk; progress gradually, ideally with a coach."])},
+   {name:"FS180 Ollie ons",area:"box",park:true},
+   {name:"FS270 Ollie ons",area:"box",park:true},
+   {name:"BS90 Ollie ons",area:"box",park:true},
+   {name:"Backside Shifties Out",area:"box",park:true},
+   {name:"Heel & Tail Wheelies",area:"box",park:true},
+   {name:"Forward Slide SwitchUp 90s",area:"box",park:true},
+   {name:"50-50 SwitchUp FS180s",area:"box",park:true},
+   {name:"Backward Slide SwitchUp 90s",area:"box",park:true},
+   {name:"Slide SwitchUp 180s",area:"box",park:true},
+   {name:"FS180 RW360s (Rail)",area:"rail",park:false},
+   {name:"BS360 RW180s (Rail)",area:"rail",park:false},
+   {name:"FS180 RW540s (Rail)",area:"rail",park:false},
+   {name:"FS540 RW180s (Rail)",area:"rail",park:false},
+ ]},
+ {n:8,title:F("Робиш усе","Doing it All"),tag:F("Air Raley-варіації · pro-грэби · усі switch-сетапи, wheelies, outs і трансфери","Air Raley Variations - Pro Grabs - All Switch Setups, Wheelies, Outs & Transfers"),tricks:[
+   {name:"Raley Starts",area:"start",park:true},
+   {name:"Ollie FS540s",area:"surface",park:true},
+   {name:"Pro Ollies / Ollies over (L)",area:"surface",park:true},
+   {name:"Air Raley (+Krypts)",area:"air",park:true,f:F("«Супермен» — тіло й дошка летять за лінією тіла.","'Superman' — body and board trail behind you."),t:T(["Потрібен впевнений release лінії; вивчай за відео та з тренером."],["Needs a solid line release; learn via video and a coach."])},
+   {name:"Pro Grabs",area:"kicker",park:true},
+   {name:"50-50 Transfers",area:"box",park:false},
+   {name:"FS180 Transfers",area:"box",park:false},
+   {name:"BS90 Transfers",area:"box",park:false},
+   {name:"BS270s out +blind",area:"rail",park:false},
+   {name:"FS270s out +blind",area:"rail",park:false},
+   {name:"BS360s out",area:"rail",park:false},
+   {name:"FS360s out +blind",area:"rail",park:false},
+   {name:"FS540s out",area:"rail",park:false},
+   {name:"Toe & Nose Wheelies",area:"box",park:true},
+   {name:"50-50 SwitchUp BS180s",area:"box",park:true},
+   {name:"SwitchUp 270s",area:"box",park:true},
+   {name:"Handlepass SwitchUps",area:"box",park:true},
+ ]},
+ {n:9,title:F("Стаєш про","Going Pro"),tag:F("Flip-старти · усі air-ротації й мобси · кікер-Raley, double handlepass, mobes · трансфери","Flip Starts - Air Rotations & Mobes - Kicker Raley Variations, Double Handlepass, Mobes - Transfers"),tricks:[
+   {name:"Flip & Roll Starts",area:"start",park:true},
+   {name:"Ollies over (S/L) Handlepass",area:"surface",park:true},
+   {name:"Bel Airs (+FS180)",area:"air",park:true},
+   {name:"Ben Airs (+FS180)",area:"air",park:true},
+   {name:"Advanced Air Inverts (911, Front Roll, Front Flip)",area:"air",park:true},
+   {name:"Air Mobes (Raley & Back Roll)",area:"air",park:true},
+   {name:"Glides",area:"kicker",park:true},
+   {name:"Kicker Rewinds",area:"kicker",park:true},
+   {name:"BS540s–FS900 +blind (Kicker)",area:"kicker",park:true},
+   {name:"Advanced Kicker Raleys (S-Bend, Blind Judge, 313)",area:"air",park:true},
+   {name:"Kicker Mobes (Front & Back)",area:"air",park:true},
+   {name:"BS180 / 360 Ole Kicker Inverts (Whirlies)",area:"air",park:true},
+   {name:"360 / 450 Transfers",area:"box",park:false},
+   {name:"BS180 / BS270 Transfers",area:"box",park:false},
+ ]},
+ {n:10,title:F("Зриваєш дах","Going Crazy"),tag:F("Bel/Ben Air mobes, toeside Raley & mobes, pro air mobes · потрійні handlepass, double rolls · invert-трансфери","Bel/Ben Air Mobes, Toeside Raleys & Mobes - Triple Handlepass, Double Rolls - Invert Transfers"),tricks:[
+   {name:"Bel Air / Ben Air Mobes",area:"air",park:true},
+   {name:"Toeside Raleys & Mobes",area:"air",park:true},
+   {name:"Pro Air Mobes (S-Mobe, Double S-Bend...)",area:"air",park:true},
+   {name:"BS900s–FS1260s +blind (Kicker)",area:"air",park:true},
+   {name:"Double Rolls",area:"air",park:true},
+   {name:"Back Roll / Front Roll Transfers",area:"box",park:false},
+ ]},
+ {n:"★",title:F("Зв'язки — мій парк","Lines — My Park"),tag:F("Особистий блок поза Wakebook: лінії з кількох трюків і фігур за одне коло","Personal block beyond the Wakebook: lines combining tricks and obstacles in one lap"),tricks:[
+   {name:"Line: Surface Trick → Box → Surface Trick",area:"line",park:true,f:F("Зв'яжи три елементи в одне коло без падінь і пауз.","Link three elements in one lap with no falls or pauses."),t:T(["Почни з найпростішого: FS180 → 50-50 → FS180.","Стабілізуйся повністю після кожного елемента, перш ніж заходити на наступний."],["Start simplest: FS180 → 50-50 → FS180.","Fully stabilise after each element before setting up the next."])},
+   {name:"Line: Kicker + Box in One Lap",area:"line",park:true,f:F("Кікер і бокс за одне коло — керуй швидкістю між фігурами.","Kicker and box in one lap — manage speed between features."),t:T(["Плануй траєкторію заздалегідь: де гасиш швидкість, де набираєш.","Спершу прості елементи на обох фігурах (straight air + 50-50)."],["Plan the path in advance: where to bleed speed, where to build it.","Simple elements on both features first (straight air + 50-50)."])},
+   {name:"Line: Full Lap Combo (multiple obstacles)",area:"line",park:true,f:F("Кілька фігур поспіль із surface-трюками між ними.","Several obstacles in a row with surface tricks in between."),t:T(["Це показник реального рівня катання, а не окремих трюків.","Складність нарощуй по одному елементу за раз."],["This reflects real riding level, not isolated tricks.","Add difficulty one element at a time."])},
+ ]},
+];
+
+// ================= STATE =================
+let lang="uk", filter="all", parkOnly=false;
+let progress={};
+const STORE_KEY="wakebook:v3";
+const LEGACY_KEY="wakebook:v2";
+const tx=()=>I18N[lang];
+
+const allTricks=LEVELS.flatMap(l=>l.tricks);
+// Стабільні ID за назвою — додавання нових трюків не зсуває збережені відмітки.
+const seenIds={};
+allTricks.forEach(t=>{
+  let id="t:"+t.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  if(seenIds[id]!=null){seenIds[id]++;id+="-"+seenIds[id];}else seenIds[id]=0;
+  t.id=id;
+});
+// Трюки, яких не було у старій (v2) версії з індексними ID:
+const V3_NEW=new Set(["Air Back Roll (+Roll to Revert)","Line: Surface Trick → Box → Surface Trick","Line: Kicker + Box in One Lap","Line: Full Lap Combo (multiple obstacles)"]);
+function migrateV2(p){
+  const keys=Object.keys(p||{});
+  if(!keys.length||!keys.every(k=>/^t\d+$/.test(k)))return p||{};
+  const legacy=allTricks.filter(t=>!V3_NEW.has(t.name));
+  const out={};
+  keys.forEach(k=>{const i=+k.slice(1);if(legacy[i])out[legacy[i].id]=p[k];});
+  return out;
+}
+function st(id){return progress[id]||{r:false,s:false}}
+function isDone(id){const s=st(id);return s.r&&s.s}
+function inProg(id){const s=st(id);return (s.r||s.s)&&!(s.r&&s.s)}
+
+const UI_KEY="wakebook:ui";
+let flashT;
+function flash(){const f=document.getElementById("flash");f.classList.add("show");clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove("show"),900);}
+
+// localStorage — основне сховище (звичайний браузер);
+// window.storage — запасний варіант, якщо файл відкрито як артефакт Claude.
+async function loadProgress(){
+  let raw=null,fromLegacy=false;
+  try{raw=localStorage.getItem(STORE_KEY);}catch(e){}
+  if(raw==null){try{const old=localStorage.getItem(LEGACY_KEY);if(old){raw=old;fromLegacy=true;}}catch(e){}}
+  if(raw==null&&window.storage){
+    try{const r=await window.storage.get(STORE_KEY);if(r&&r.value)raw=r.value;}catch(e){}
+    if(raw==null){try{const r=await window.storage.get(LEGACY_KEY);if(r&&r.value){raw=r.value;fromLegacy=true;}}catch(e){}}
+  }
+  if(raw){try{progress=JSON.parse(raw)||{};}catch(e){progress={};}}
+  if(fromLegacy){progress=migrateV2(progress);try{localStorage.setItem(STORE_KEY,JSON.stringify(progress));localStorage.removeItem(LEGACY_KEY);}catch(e){}}
+  let ui=null;
+  try{ui=JSON.parse(localStorage.getItem(UI_KEY)||"null");}catch(e){}
+  if(ui){
+    if(ui.lang==="uk"||ui.lang==="en")lang=ui.lang;
+    if(["all","todo","done"].includes(ui.filter))filter=ui.filter;
+    if(typeof ui.parkOnly==="boolean")parkOnly=ui.parkOnly;
+  }
+}
+async function saveProgress(){
+  const raw=JSON.stringify(progress);let ok=false;
+  try{localStorage.setItem(STORE_KEY,raw);ok=true;}catch(e){}
+  if(window.storage){try{await window.storage.set(STORE_KEY,raw);ok=true;}catch(e){}}
+  if(ok)flash();
+}
+function saveUI(){try{localStorage.setItem(UI_KEY,JSON.stringify({lang,filter,parkOnly}));}catch(e){}}
+
+// ============ EXPORT / IMPORT ============
+function exportProgress(){
+  const blob=new Blob([JSON.stringify({app:"wakebook-tracker",version:2,exported:new Date().toISOString(),progress},null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="wakebook-progress-"+new Date().toISOString().slice(0,10)+".json";
+  a.click();URL.revokeObjectURL(a.href);
+}
+function importProgress(file){
+  const rd=new FileReader();
+  rd.onload=async()=>{
+    try{
+      const data=JSON.parse(rd.result);
+      let p=data&&data.progress?data.progress:data;
+      if(!p||typeof p!=="object")throw 0;
+      p=migrateV2(p);
+      if(!confirm(tx().importConfirm))return;
+      progress=p;await saveProgress();render();updateDash();
+    }catch(e){alert(tx().importErr);}
+  };
+  rd.readAsText(file);
+}
+
+// ============ NOTES + AI PROMPT ============
+const RIDER_CTX={
+ uk:"Контекст райдера: кейбл-вейкборд, парк на 5 вишок; з фігур є кікер і великі бокси, рейлів немає. Базовий рівень: впевнена їзда regular і switch, surface FS/BS 180, малий ollie в обидві сторони, straight air з малого кікера. Правило прогресії: трюк закритий при стабільності ~8/10 в обидві стійки.",
+ en:"Rider context: cable wakeboarding, 5-tower park; available features are a kicker and large boxes, no rails. Base level: confident regular and switch riding, surface FS/BS 180s, small ollie both ways, straight air off the small kicker. Progression rule: a trick is closed at ~8/10 consistency in both stances."
+};
+function levelOf(t){const lv=LEVELS.find(l=>l.tricks.includes(t));return lv?lv.n:"?";}
+function buildPrompt(t){
+  const s=st(t.id),yn=v=>v?tx().pStatusYes:tx().pStatusNo,note=(s.n||"").trim();
+  if(lang==="uk")return [
+"Я працюю над трюком на кейбл-вейкборді і хочу розгорнутий технічний розбір.","",
+RIDER_CTX.uk,"",
+`Трюк: ${t.name} (Wakebook рівень ${levelOf(t)}, категорія: ${t.area}).`,
+`Статус: regular — ${yn(s.r)}, switch — ${yn(s.s)}.`,"",
+"Мої нотатки з води (що саме виходить / не виходить):",
+`"${note}"`,"",
+"Дай, будь ласка:",
+"1. Ймовірні технічні причини того, що я описав у нотатках.",
+"2. Один головний фокус на наступну сесію (не десять речей).",
+"3. 2-3 конкретні підвідні вправи або drill на воді чи на суші.",
+"4. Типові помилки саме в цьому трюку і як розпізнати, що роблю саме їх.",
+"5. За якими ознаками зрозуміти, що є прогрес."
+  ].join("\n");
+  return [
+"I'm working on a cable wakeboarding trick and want a detailed technical breakdown.","",
+RIDER_CTX.en,"",
+`Trick: ${t.name} (Wakebook level ${levelOf(t)}, category: ${t.area}).`,
+`Status: regular — ${yn(s.r)}, switch — ${yn(s.s)}.`,"",
+"My on-water notes (what exactly works / fails):",
+`"${note}"`,"",
+"Please give me:",
+"1. Likely technical causes of what I described in the notes.",
+"2. One main focus for the next session (not ten things).",
+"3. 2-3 specific lead-up drills, on water or dry land.",
+"4. Typical mistakes in this exact trick and how to tell I'm making them.",
+"5. What signs show I'm actually progressing."
+  ].join("\n");
+}
+async function copyPrompt(t){
+  const s=st(t.id);
+  if(!(s.n||"").trim()){alert(tx().copyEmpty);return;}
+  const text=buildPrompt(t);let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true;}catch(e){}
+  if(!ok){
+    const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{ok=document.execCommand("copy");}catch(e){}
+    ta.remove();
+  }
+  if(ok){
+    const f=document.getElementById("flash");
+    f.textContent=tx().copied;f.classList.add("show");
+    clearTimeout(flashT);
+    flashT=setTimeout(()=>{f.classList.remove("show");setTimeout(()=>{f.textContent=tx().saved;},300);},2000);
+  }
+}
+let noteT;
+const expandedTricks=new Set();
+
+// ================= RENDER =================
+function applyStatic(){
+  document.querySelectorAll("[data-i]").forEach(el=>{const k=el.getAttribute("data-i");const v=tx()[k];if(v!=null)el.innerHTML=v;});
+  document.documentElement.lang=lang;
+  document.getElementById("parkBtn").classList.toggle("on",parkOnly);
+}
+
+function render(){
+  const root=document.getElementById("levels");root.innerHTML="";
+  LEVELS.forEach(lv=>{
+    let tricks=lv.tricks;
+    if(parkOnly)tricks=tricks.filter(t=>t.park);
+    if(filter==="todo")tricks=tricks.filter(t=>!isDone(t.id));
+    if(filter==="done")tricks=tricks.filter(t=>isDone(t.id));
+    if(!tricks.length)return;
+    const total=lv.tricks.length,done=lv.tricks.filter(t=>isDone(t.id)).length,pct=Math.round(done/total*100);
+    const sec=document.createElement("div");sec.className="level"+(lv.n<=4?" open":"");
+    sec.innerHTML=`<div class="lvhead">
+        <span class="lvno">LVL ${lv.n}</span>
+        <div><div class="lvtitle">${lv.title[lang]}</div><div class="lvtag">${lv.tag[lang]}</div></div>
+        <div class="lvbar"><span class="lvtag">${done}/${total}</span><span class="mini"><i style="width:${pct}%"></i></span><span class="chev">▶</span></div>
+      </div><div class="tricks"></div>`;
+    sec.querySelector(".lvhead").addEventListener("click",()=>sec.classList.toggle("open"));
+    const box=sec.querySelector(".tricks");
+    tricks.forEach(t=>{
+      const s=st(t.id);
+      const tr=document.createElement("div");
+      tr.className="trick"+(isDone(t.id)?" done":"")+(t.park?"":" notpark")+(expandedTricks.has(t.id)?" expanded":"");
+      const q=encodeURIComponent("cable wakeboard "+t.name.replace(/\(.*?\)/g,"").trim()+" tutorial");
+      let detail=`<div class="detail">`;
+      if(t.f)detail+=`<div class="focus"><span class="dot"></span><div><b>${tx().focus}</b><p>${t.f[lang]}</p></div></div>`;
+      if(t.t)detail+=`<ul class="tips">${t.t[lang].map(x=>`<li>${x}</li>`).join("")}</ul>`;
+      detail+=`<a class="vid" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">${tx().video}</a>`;
+      if(!t.park)detail+=`<div class="note">${tx().railnote}</div>`;
+      else if(!t.f&&!t.t)detail+=`<div class="note">${tx().advnote}</div>`;
+      if(s.d)detail+=`<div class="note">${tx().closedOn} ${s.d}</div>`;
+      detail+=`<div class="notewrap"><label>${tx().notesLabel}</label><textarea placeholder="${tx().notesPh}"></textarea>
+        <div class="noterow"><button class="aibtn">⧉ ${tx().copyPrompt}</button></div></div>`;
+      detail+=`</div>`;
+      const hasNote=!!(s.n||"").trim();
+      tr.innerHTML=`<div class="trow">
+          <div class="tname"><span class="area ${t.area}">${t.area}</span>${t.name}<span class="notedot"${hasNote?"":' style="display:none"'}></span></div>
+          <div class="stances">
+            <button class="chk ${s.r?"on":""}" data-id="${t.id}" data-k="r">REG</button>
+            <button class="chk ${s.s?"on":""}" data-id="${t.id}" data-k="s">SW</button>
+          </div></div>${detail}`;
+      const ta=tr.querySelector("textarea"),dot=tr.querySelector(".notedot");
+      ta.value=s.n||"";
+      ta.addEventListener("input",()=>{
+        const cur=st(t.id);
+        if(ta.value.trim())cur.n=ta.value;else delete cur.n;
+        progress[t.id]=cur;
+        dot.style.display=ta.value.trim()?"":"none";
+        clearTimeout(noteT);noteT=setTimeout(saveProgress,700);
+      });
+      tr.querySelector(".aibtn").addEventListener("click",()=>copyPrompt(t));
+      tr.querySelector(".tname").addEventListener("click",()=>{
+        tr.classList.toggle("expanded");
+        if(tr.classList.contains("expanded"))expandedTricks.add(t.id);else expandedTricks.delete(t.id);
+      });
+      tr.querySelectorAll(".chk").forEach(b=>b.addEventListener("click",async()=>{
+        const id=b.dataset.id,k=b.dataset.k;const cur=st(id);cur[k]=!cur[k];
+        if(cur.r&&cur.s){if(!cur.d)cur.d=new Date().toISOString().slice(0,10);}else delete cur.d;
+        progress[id]=cur;
+        await saveProgress();render();updateDash();
+      }));
+      box.appendChild(tr);
+    });
+    root.appendChild(sec);
+  });
+}
+
+function updateDash(){
+  const total=allTricks.length,master=allTricks.filter(t=>isDone(t.id)).length,prog=allTricks.filter(t=>inProg(t.id)).length;
+  const pct=Math.round(master/total*100);
+  document.getElementById("sMaster").textContent=master;
+  document.getElementById("sProg").textContent=prog;
+  document.getElementById("sTotal").textContent=total;
+  document.getElementById("ringPct").textContent=pct+"%";
+  document.getElementById("ring").style.setProperty("--p",pct);
+  const next=allTricks.find(t=>t.park&&!isDone(t.id));
+  const nb=document.getElementById("nextBox");
+  if(next){nb.style.display="block";document.getElementById("nextName").textContent=next.name;
+    const s=st(next.id);let why=s.r&&!s.s?tx().whyR:s.s&&!s.r?tx().whyS:(next.f?next.f[lang]:"");
+    document.getElementById("nextWhy").textContent=why;
+  }else nb.style.display="none";
+}
+
+// ================= CONTROLS =================
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>{
+  lang=b.dataset.lang;document.querySelectorAll(".lang button").forEach(x=>x.classList.toggle("on",x===b));
+  saveUI();applyStatic();render();updateDash();
+}));
+document.querySelectorAll(".filters button[data-f]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".filters button[data-f]").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");filter=b.dataset.f;saveUI();render();
+}));
+document.getElementById("parkBtn").addEventListener("click",function(){parkOnly=!parkOnly;this.classList.toggle("on",parkOnly);saveUI();render();});
+document.getElementById("reset").addEventListener("click",async()=>{if(confirm(tx().resetConfirm)){
+  progress={};
+  try{localStorage.removeItem(STORE_KEY);}catch(e){}
+  await saveProgress();render();updateDash();
+}});
+document.getElementById("exportBtn").addEventListener("click",exportProgress);
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",function(){if(this.files[0])importProgress(this.files[0]);this.value="";});
+
+// ================= INIT =================
+(async()=>{
+  await loadProgress();
+  document.querySelectorAll(".lang button").forEach(x=>x.classList.toggle("on",x.dataset.lang===lang));
+  document.querySelectorAll(".filters button[data-f]").forEach(x=>x.classList.toggle("active",x.dataset.f===filter));
+  applyStatic();render();updateDash();
+})();
+</script>
+</body>
+</html>
